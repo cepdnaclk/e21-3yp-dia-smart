@@ -1,0 +1,8 @@
+# Real secrets for the local stack
+.env
+
+# Generated certificates and keys (Phase 2: local/certs/generate-certs.sh)
+certs/generated/
+
+# Built APKs (local/scripts/build-frontend.sh android)
+dist/

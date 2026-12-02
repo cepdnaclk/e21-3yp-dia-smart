@@ -1,0 +1,122 @@
+# Dia-Smart local (offline) stack - replaces AWS RDS, IoT Core, EC2 and Amplify.
+#
+# Usage (from the repo root):
+#   docker compose -f local/docker-compose.yml --env-file local/.env up -d --build
+#
+# Full guide: docs/local-hosting/README.md
+
+name: diasmart-local
+
+services:
+  # --- Replaces AWS RDS ------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-diasmart}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in local/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Run once, in file-name order, only when the volume is empty.
+      - ../database/diasmart_rds_final_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../database/manual_rds/part1_device_kit_model.sql:/docker-entrypoint-initdb.d/02-part1.sql:ro
+      - ../database/manual_rds/part2_device_activation_security.sql:/docker-entrypoint-initdb.d/03-part2.sql:ro
+      - ../database/manual_rds/part3_secure_wifi_command_publishing.sql:/docker-entrypoint-initdb.d/04-part3.sql:ro
+      - ../database/manual_rds/part4_provisioning_status_and_ack.sql:/docker-entrypoint-initdb.d/05-part4.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/90-seed.sql:ro
+    ports:
+      # Laptop only (pgAdmin / psql). Not reachable from the hotspot network.
+      # 5433 by default, so it does not clash with a PostgreSQL already
+      # installed on the laptop (which usually owns 5432).
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # --- Replaces AWS IoT Core -------------------------------------------------
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./certs/generated:/mosquitto/certs:ro
+      - mosquitto-data:/mosquitto/data
+    ports:
+      # Reachable from the hotspot network (outer unit connects here).
+      - "8883:8883"
+    healthcheck:
+      # 8883 = 0x22B3; state 0A = LISTEN. No extra tools needed in the image.
+      test: ["CMD-SHELL", "grep -qi ':22B3 [0-9A-F:]* 0A' /proc/net/tcp /proc/net/tcp6"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # --- Replaces AWS EC2 ------------------------------------------------------
+  backend:
+    build:
+      context: ../backend/spring-api
+      dockerfile: ../../local/docker/backend.Dockerfile
+      # runtime-prebuilt: uses target/*.jar built on the laptop (low data use)
+      # runtime-source:   builds the jar inside Docker (no Java/Maven needed)
+      target: ${BACKEND_BUILD:-runtime-prebuilt}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # The backend does not retry its first MQTT connection, so the broker
+      # must already be listening when it starts.
+      mosquitto:
+        condition: service_healthy
+    environment:
+      # Dose schedules use the server's "today", so run in Sri Lanka time
+      # (the Docker default would be UTC, which rolls the day over at 05:30).
+      TZ: ${APP_TIMEZONE:-Asia/Colombo}
+      JAVA_TOOL_OPTIONS: -Duser.timezone=${APP_TIMEZONE:-Asia/Colombo}
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-diasmart}
+      DB_USERNAME: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      MQTT_BROKER: ssl://mosquitto:8883
+      MQTT_TOPIC: diasmart/device/telemetry
+      MQTT_CA_CERT: certs/ca.crt
+      MQTT_CLIENT_CERT: certs/backend.crt
+      MQTT_CLIENT_KEY: certs/backend.key
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in local/.env}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in local/.env}
+      APP_CORS_ALLOWED_ORIGINS: http://${LAN_IP:-192.168.137.1},http://${LAN_IP:-192.168.137.1}:${WEB_PORT:-80},http://localhost,http://localhost:${WEB_PORT:-80},http://localhost:5173,https://localhost,capacitor://localhost
+    volumes:
+      - ./certs/generated:/app/certs:ro
+    ports:
+      # Laptop only, for debugging. Devices and phones go through the web proxy.
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      # 8080 = 0x1F90. /actuator/health needs a login, so check the port instead.
+      test: ["CMD-SHELL", "grep -qi ':1F90 [0-9A-F:]* 0A' /proc/net/tcp /proc/net/tcp6"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
+
+  # --- Replaces AWS Amplify --------------------------------------------------
+  web:
+    build:
+      context: ../frontend/web-dashboard
+      dockerfile: ../../local/docker/web.Dockerfile
+      # runtime-prebuilt: uses dist/ built on the laptop (npm run build -- --mode exhibition)
+      # runtime-source:   builds dist/ inside Docker (no Node needed)
+      target: ${WEB_BUILD:-runtime-prebuilt}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      # Reachable from the hotspot network (browsers and the Android app).
+      - "${WEB_PORT:-80}:80"
+
+volumes:
+  pgdata:
+  mosquitto-data:

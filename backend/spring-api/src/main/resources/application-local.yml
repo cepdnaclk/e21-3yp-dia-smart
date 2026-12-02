@@ -1,0 +1,51 @@
+# Local / exhibition profile: PostgreSQL + Mosquitto on the laptop instead of
+# AWS RDS + IoT Core. Activate with SPRING_PROFILES_ACTIVE=local.
+#
+# In Docker (local/docker-compose.yml) every value comes from environment
+# variables. The defaults below are for running the jar directly from
+# backend/spring-api against the Dockerized postgres and mosquitto.
+# Guide: docs/local-hosting/README.md
+
+server:
+  port: 8080
+
+spring:
+  datasource:
+    # 5433 = POSTGRES_PORT of the Dockerized database (see local/.env.example).
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/diasmart}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      # Schema comes from database/*.sql (loaded by the postgres container),
+      # the same as production, where ddl-auto is effectively "none".
+      ddl-auto: none
+    show-sql: false
+
+logging:
+  level:
+    "[org.springframework.security]": INFO
+
+app:
+  encryption:
+    # Exactly 32 characters (AES-256).
+    key: ${ENCRYPTION_KEY}
+  jwt:
+    # At least 32 characters (HS256).
+    secret: ${JWT_SECRET}
+    # 12 hours, so demo logins last a whole exhibition day.
+    expiration-ms: ${JWT_EXPIRATION_MS:43200000}
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost,http://localhost:5173,http://192.168.137.1,https://localhost,capacitor://localhost}
+
+mqtt:
+  broker:
+    ssl: ${MQTT_BROKER:ssl://localhost:8883}
+  client:
+    id: ${MQTT_CLIENT_ID:diasmart-backend-local}
+  topic: ${MQTT_TOPIC:diasmart/device/telemetry}
+  tls:
+    ca-cert: ${MQTT_CA_CERT:../../local/certs/generated/ca.crt}
+    client-cert: ${MQTT_CLIENT_CERT:../../local/certs/generated/backend.crt}
+    client-key: ${MQTT_CLIENT_KEY:../../local/certs/generated/backend.key}

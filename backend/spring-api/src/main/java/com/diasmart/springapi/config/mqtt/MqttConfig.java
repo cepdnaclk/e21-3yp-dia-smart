@@ -7,6 +7,7 @@ import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -29,8 +30,14 @@ import java.security.cert.X509Certificate;
 @Configuration
 public class MqttConfig {
 
+    // Defaults keep the AWS IoT Core file names; the local profile points
+    // these at the Mosquitto certificates (docs/local-hosting/certificates.md).
     @Bean
-    public MqttConnectOptions mqttConnectOptions() {
+    public MqttConnectOptions mqttConnectOptions(
+            @Value("${mqtt.tls.ca-cert:certs/AmazonRootCA1.pem}") String caCertPath,
+            @Value("${mqtt.tls.client-cert:certs/certificate.pem.crt}") String clientCertPath,
+            @Value("${mqtt.tls.client-key:certs/private.pem.key}") String clientKeyPath
+    ) {
 
         try {
 
@@ -43,9 +50,9 @@ public class MqttConfig {
 
             options.setSocketFactory(
                     getSocketFactory(
-                            "certs/AmazonRootCA1.pem",
-                            "certs/certificate.pem.crt",
-                            "certs/private.pem.key"
+                            caCertPath,
+                            clientCertPath,
+                            clientKeyPath
                     )
             );
 

@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 
@@ -45,6 +46,20 @@ class CorsConfigTest {
         assertThat(configuration.checkOrigin("https://diasmart.xyz")).isEqualTo("https://diasmart.xyz");
         assertThat(configuration.checkOrigin("https://www.diasmart.xyz")).isEqualTo("https://www.diasmart.xyz");
         assertThat(configuration.checkOrigin("http://localhost:5173")).isEqualTo("http://localhost:5173");
+    }
+
+    @Test
+    void usesConfiguredOriginsForLocalHosting() {
+        CorsConfig corsConfig = new CorsConfig();
+        ReflectionTestUtils.setField(corsConfig, "allowedOrigins",
+                List.of("http://192.168.137.1", "http://localhost"));
+
+        CorsConfiguration configuration = corsConfig.corsConfigurationSource()
+                .getCorsConfiguration(preflightRequest("/api/v1/auth/login"));
+
+        assertThat(configuration).isNotNull();
+        assertThat(configuration.checkOrigin("http://192.168.137.1")).isEqualTo("http://192.168.137.1");
+        assertThat(configuration.checkOrigin("https://diasmart.xyz")).isNull();
     }
 
     private static HttpServletRequest preflightRequest(String requestUri) {

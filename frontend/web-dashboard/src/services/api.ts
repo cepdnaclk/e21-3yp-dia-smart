@@ -15,13 +15,22 @@ const resolveApiBaseUrl = () => {
     );
   }
 
+  // A path such as "/api/v1" means "the same server as this page". The local
+  // Docker build uses it: nginx serves the dashboard and forwards /api to the
+  // backend, so it works on any laptop IP without CORS.
+  // The Android app needs an absolute URL (its page runs on https://localhost).
+  let resolvedUrl: string;
   try {
-    new URL(apiUrl);
+    resolvedUrl = apiUrl.startsWith("/")
+      ? new URL(apiUrl, window.location.origin).toString()
+      : new URL(apiUrl).toString();
   } catch {
-    throw new Error(`${API_URL_ENV_KEY} must be an absolute URL. Received: ${apiUrl}`);
+    throw new Error(
+      `${API_URL_ENV_KEY} must be an absolute URL or a path starting with "/". Received: ${apiUrl}`
+    );
   }
 
-  return apiUrl.replace(/\/+$/, "");
+  return resolvedUrl.replace(/\/+$/, "");
 };
 
 export const API_BASE_URL = resolveApiBaseUrl();

@@ -10,8 +10,13 @@
 #define SERIAL_BAUD              115200
 
 // ---- WiFi (needed only to lock ESP-NOW channel; not used for data) ----------
+// The local (exhibition) build overrides these from platformio.ini.
+#ifndef WIFI_SSID
 #define WIFI_SSID                "ananthu73"
+#endif
+#ifndef WIFI_PASSWORD
 #define WIFI_PASSWORD            "123123123@@"
+#endif
 // How long to wait for WiFi before falling back to manual channel set (ms).
 #define WIFI_CONNECT_TIMEOUT_MS  10000
 

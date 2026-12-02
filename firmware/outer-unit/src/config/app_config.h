@@ -2,8 +2,13 @@
 #define APP_CONFIG_H
 
 // ---- Wi-Fi ---------------------------------------------------------------- //
+// The local (exhibition) build overrides these from platformio.ini.
+#ifndef WIFI_SSID
 #define WIFI_SSID                    "ananthu73"
+#endif
+#ifndef WIFI_PASSWORD
 #define WIFI_PASSWORD                "123123123@@"
+#endif
 #define WIFI_CONNECT_TIMEOUT_MS      10000
 
 // ---- Device UIDs (must match backend DB exactly) ------------------------- //
@@ -18,8 +23,26 @@
 #define FIRMWARE_VERSION             "v1.0.0"
 
 // ---- AWS IoT Core --------------------------------------------------------- //
+// MQTT broker. The local build (env:esp32-s3-local) points these at the
+// laptop's Mosquitto broker instead of AWS IoT Core.
+#ifndef AWS_IOT_ENDPOINT
 #define AWS_IOT_ENDPOINT             "a36biie00zvpfg-ats.iot.eu-north-1.amazonaws.com"
+#endif
+#ifndef AWS_IOT_PORT
 #define AWS_IOT_PORT                 8883
+#endif
+
+// ---- Time (NTP) ------------------------------------------------------------ //
+// The local build puts the laptop first so the clock works without internet.
+#ifndef NTP_SERVER_1
+#define NTP_SERVER_1                 "pool.ntp.org"
+#endif
+#ifndef NTP_SERVER_2
+#define NTP_SERVER_2                 "time.nist.gov"
+#endif
+#ifndef NTP_SERVER_3
+#define NTP_SERVER_3                 "time.google.com"
+#endif
 // Must match backend MQTT_TOPIC subscription.
 #define AWS_IOT_PUBLISH_TOPIC        "diasmart/device/telemetry"
 #define AWS_IOT_CARE_PLAN_TOPIC      "diasmart/devices/" DEVICE_UID_OUTER "/care-plan"

@@ -1,0 +1,7 @@
+# Keep the build context small. node_modules is reinstalled inside Docker.
+node_modules
+android
+.vite
+.env
+.env.local
+coverage

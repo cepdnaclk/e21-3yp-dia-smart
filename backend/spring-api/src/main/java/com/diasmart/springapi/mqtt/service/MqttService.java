@@ -36,9 +36,9 @@ public class MqttService {
                 client = new MqttClient(broker, clientId);
             }
             if (!client.isConnected()) {
-                System.out.println("MqttService connecting to AWS IoT Core...");
+                System.out.println("MqttService connecting to MQTT broker " + broker + " ...");
                 client.connect(options);
-                System.out.println("MqttService connected to AWS IoT Core.");
+                System.out.println("MqttService connected to MQTT broker " + broker + ".");
             }
         } catch (MqttException e) {
             System.err.println("MqttService connection error: " + e.getMessage());

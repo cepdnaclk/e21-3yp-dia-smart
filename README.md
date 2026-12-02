@@ -122,7 +122,10 @@ Directories named `legacy` or `legacy-*` contain historical implementations and 
 
 Use Java 21 with Maven or the included Maven wrapper, Node.js 24 with npm for the dashboard, and PlatformIO for firmware. Android packaging additionally requires an Android development environment.
 
-Running the integrated system requires your own PostgreSQL database, backend configuration, and AWS IoT credentials and certificates. Review the selected Spring profile and override environment-specific settings before starting the API. The existing MQTT configuration loads certificate files during startup; a fresh checkout is not a self-contained offline backend setup.
+Running the integrated system requires your own PostgreSQL database, backend configuration, and AWS IoT credentials and certificates. Review the selected Spring profile and override environment-specific settings before starting the API. The existing MQTT configuration loads certificate files during startup.
+
+> **Running without AWS (local / exhibition setup):** the whole system can run on one laptop with Docker: PostgreSQL, a Mosquitto broker with local TLS certificates, the API, and the dashboard, plus demo data and local firmware builds.
+> See [docs/local-hosting/README.md](docs/local-hosting/README.md).
 
 | Configuration area           | What to supply                                                                                                                                      |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |

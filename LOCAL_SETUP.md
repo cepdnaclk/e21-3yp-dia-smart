@@ -1,5 +1,9 @@
 # Dia-Smart Local Setup Guide
 
+> **Outdated.** This page describes the old Node.js backend (`backend/sample_backend`), which is no longer used.
+> To run the current system (Spring Boot API, PostgreSQL, MQTT broker, dashboard) on a laptop without AWS, follow
+> **[docs/local-hosting/README.md](docs/local-hosting/README.md)**.
+
 This guide is for teammates who pull this repo and want to run the integrated backend, PostgreSQL database, shared data history, and mobile dashboard.
 
 ## 0. Central Configuration

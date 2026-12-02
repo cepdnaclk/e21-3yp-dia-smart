@@ -87,7 +87,9 @@ static void initEspNow() {
 
 // ---- NTP sync ------------------------------------------------------------- //
 static void syncNtp() {
-    configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+    // SNTP keeps retrying in the background if this first wait times out.
+    configTime(0, 0, NTP_SERVER_1, NTP_SERVER_2, NTP_SERVER_3);
+    Serial.printf("[NTP] Servers: %s, %s, %s\n", NTP_SERVER_1, NTP_SERVER_2, NTP_SERVER_3);
     Serial.print("[NTP] Waiting for time sync");
     struct tm ti;
     uint32_t start = millis();

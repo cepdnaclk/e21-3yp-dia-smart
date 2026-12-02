@@ -55,13 +55,15 @@ if ((Get-Service w32time).Status -eq 'Running') {
 }
 w32tm /config /update | Out-Null
 
-Write-Host 'Opening UDP port 123 in Windows Firewall...'
-$existing = $null
-try { $existing = Get-NetFirewallRule -Name $ruleName -ErrorAction Stop } catch {}
-if ($null -eq $existing) {
-    New-NetFirewallRule -Name $ruleName -DisplayName 'Dia-Smart NTP time server (UDP 123)' `
-        -Direction Inbound -Protocol UDP -LocalPort 123 -Action Allow -Profile Any | Out-Null
-}
+Write-Host 'Opening UDP port 123 in Windows Firewall for the Windows Time service...'
+# The rule must name the w32time service. Windows service-hardening rules block
+# network traffic to w32time unless an allow rule targets that service; a plain
+# "UDP 123" port rule is not enough (devices on the hotspot get no reply).
+try { Remove-NetFirewallRule -Name $ruleName -ErrorAction Stop } catch {}
+New-NetFirewallRule -Name $ruleName -DisplayName 'Dia-Smart NTP time server (UDP 123, w32time)' `
+    -Direction Inbound -Protocol UDP -LocalPort 123 `
+    -Program '%SystemRoot%\System32\svchost.exe' -Service 'w32time' `
+    -Action Allow -Profile Any | Out-Null
 
 Write-Host ''
 Write-Host 'Check (should list NtpServer with Enabled: 1):'

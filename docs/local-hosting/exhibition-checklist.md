@@ -32,13 +32,14 @@ Do this on a normal Wi-Fi connection. It downloads about 200 MB of Docker images
 
 ## Setting up at the stand
 
-1. [ ] Laptop on its charger. Phone connected to the laptop (**USB tethering**; the phone's Wi-Fi hotspot also works).
-2. [ ] Hotspot on: `local\scripts\hotspot.ps1 -Start`. Check that it reports the laptop has `192.168.137.1`.
+1. [ ] Laptop on its charger. Phone connected to the laptop: **USB tethering**, or the phone's Wi-Fi hotspot **set to 2.4 GHz**. Never 5 GHz campus or venue Wi-Fi (the laptop's hotspot copies its band).
+2. [ ] Hotspot on: `local\scripts\hotspot.ps1 -Start`. Check that it reports the laptop has `192.168.137.1`. Start it again if the laptop changed connection.
 3. [ ] Stack on: `local\scripts\start-all.ps1`. All `[OK]`, with no `[WARN]` about the hotspot, firewall or time server.
-4. [ ] Power the **outer unit**, then the **inner unit** and **pen**.
-5. [ ] On the laptop, open `http://localhost/` and log in as `caregiver@diasmart.local` / `DiaSmart@2026`.
-6. [ ] Trigger one live event (for example a glucose reading or opening the fridge door) and see it on the dashboard.
-7. [ ] Optional: a phone or tablet on `DiaSmart-Expo` opens `http://192.168.137.1/` as a second screen.
+4. [ ] Power the **outer unit** and wait for `CONNECTED!`. Then the **inner unit**, then the **pen** (so the pen gets the correct time), then the **glucometer**.
+5. [ ] **Before each glucometer demo, press the outer unit's reset button** and wait ~20 s. Its Bluetooth loop handles only one glucometer sync per restart ([test findings](test-findings-2026-12-02.md), issue A).
+6. [ ] On the laptop, open `http://localhost/` and log in as `caregiver@diasmart.local` / `DiaSmart@2026`.
+7. [ ] Trigger one live event (for example a glucose reading or opening the fridge door) and see it on the dashboard.
+8. [ ] Optional: a phone or tablet on `DiaSmart-Expo` opens `http://192.168.137.1/` as a second screen.
 
 ## Demo script (suggested)
 
@@ -70,7 +71,7 @@ All demo passwords: `DiaSmart@2026`. Details of the demo data: [database.md](dat
 | No live device data | Is the outer unit on `DiaSmart-Expo`? Check its serial log. Then `start-all.ps1 -RestartBackend`. |
 | Units can't find the Wi-Fi | Hotspot off or on 5 GHz: `hotspot.ps1 -Start`, `hotspot.ps1 -Status` |
 | Hotspot keeps turning off | Settings → Mobile hotspot → Power saving **Off** |
-| Outer unit's time is wrong / `[NTP] Sync failed` | Run `setup-laptop.ps1` (admin). Check the laptop clock. |
+| Outer unit's time is wrong (`1970-...` timestamps) | `[NTP] Sync failed` alone is normal; the `[TIME] Clock set from http://192.168.137.1/` line should follow. If it doesn't, check the web container (`status.ps1`), then reset the unit. Also check the laptop clock. |
 | Everything is confused | `stop-all.ps1`, then `start-all.ps1` (data kept). Last resort: `stop-all.ps1 -ResetData` (back to demo data). |
 
 ## Shutting down
@@ -104,9 +105,14 @@ On the development laptop (2026-12-02):
 | Broker restart | After restarting Mosquitto, the backend reconnected by itself and kept processing telemetry |
 | Persistence | `stop-all.ps1` then `start-all.ps1` kept all data and passed all checks |
 | Firmware | Local builds compile with the laptop IP, hotspot and local CA embedded |
+| Laptop setup | `setup-laptop.ps1` (admin) and `hotspot.ps1 -Configure/-Start` ran. `status.ps1` all `[OK]` with the hotspot on. |
+| Outer unit (hardware) | Flashed; joins `DiaSmart-Expo`, MQTT/TLS `CONNECTED!`, clock from the laptop (HTTP fallback), care plan received and acknowledged |
+| Inner unit (hardware, battery) | Flashed; ESP-NOW on the hotspot channel. Temperature, door and weight stored via the outer unit. |
+| Pen and glucometer (hardware) | Pen doses stored. Glucometer's latest reading stored (once per outer-unit restart; see findings). |
 
-**Still to do on the real setup** (needs a person at the laptop and the hardware):
-- `setup-laptop.ps1` (admin)
-- `hotspot.ps1 -Configure/-Start`
-- flashing and running the outer and inner units
+**Still to do:**
+- doctor edits a dose in the dashboard → new care plan on the outer unit
+- caregiver acknowledges an alert
 - the rehearsal with mobile data off
+
+Full results, problems found and workarounds: [test-findings-2026-12-02.md](test-findings-2026-12-02.md).

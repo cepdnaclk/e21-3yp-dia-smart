@@ -110,6 +110,7 @@ Note that Android 11+ phones may pick a **new subnet each time** the hotspot sta
 | `hotspot.ps1`: *No internet connection to share* | Windows only shares an existing connection. Connect to the phone (USB tethering or Wi-Fi) first. |
 | Hotspot turns itself off | Power saving is on. Turn it off (setup step 3). |
 | ESP32 units don't find `DiaSmart-Expo` | The band is 5 GHz or Auto. Run `hotspot.ps1 -Configure`, or set 2.4 GHz in Settings. |
+| Band says 2.4 GHz but ESP32s still don't see the hotspot | The laptop is sharing a **5 GHz Wi-Fi** network (for example campus Wi-Fi on 5 GHz; check with `netsh wlan show interfaces`). One Wi-Fi card runs the hotspot on the same band and channel as the network it's joined to. Share from **phone USB tethering or Ethernet** instead, disconnect the Wi-Fi network, then rerun `hotspot.ps1 -Configure` and `-Start`. |
 | Laptop doesn't have `192.168.137.1` while the hotspot is on | Another adapter or VPN uses that range, or Internet Connection Sharing was changed. Disconnect the VPN and restart the hotspot. Last resort: the fallback setup. |
 | Phone on the hotspot can't open the dashboard | Firewall rules missing (`setup-laptop.ps1`), or the phone left the Wi-Fi because of "no internet". Choose *Stay connected*. |
 | Outer unit: `[NTP] Sync failed` | Time server not enabled (`setup-laptop.ps1`), or UDP 123 is blocked |

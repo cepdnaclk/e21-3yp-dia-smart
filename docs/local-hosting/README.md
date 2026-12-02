@@ -4,7 +4,10 @@ This guide runs the whole Dia-Smart system on one laptop, with no AWS, for the e
 Everything runs in Docker. Devices, phones and browsers connect to the laptop over its Wi-Fi hotspot.
 
 > **Branch:** `local-exhibition` (based on `develop`).
-> **Status:** the setup is being built in phases. See [Setup status](#setup-status) for what is ready.
+> **Status:** tested end to end with the real hardware on 2026-12-02. See [Setup status](#setup-status).
+>
+> - **Already set up? Starting the system for the day:** [daily-startup.md](daily-startup.md)
+> - **Test results, known issues and workarounds:** [test-findings-2026-12-02.md](test-findings-2026-12-02.md)
 
 ## What replaces what
 
@@ -196,10 +199,10 @@ docker load -i diasmart-images.tar   # on the other laptop
 | 2 | TLS certificates | Done, verified (broker accepts the device certificate, rejects clients without one) | [certificates.md](certificates.md) |
 | 3 | Backend `local` profile, configurable certificates and CORS | Done, verified (187 unit tests pass; MQTT over TLS connects) | [Backend configuration](#backend-configuration-local-profile) |
 | 4 | Demo data (seed) | Done, verified (loads on first start; all demo logins work) | [database.md](database.md) |
-| 5 | Local firmware builds (outer and inner) and laptop time server | Done (compiles; **hardware not yet flashed**) | [firmware.md](firmware.md) |
+| 5 | Local firmware builds (outer and inner) and laptop time server | Done, verified on hardware (outer + inner flashed; HTTP time fallback added) | [firmware.md](firmware.md) |
 | 6 | Dashboard and Android app | Web done, verified. Android APK **deferred** (setup ready, build not run). | [web-and-android.md](web-and-android.md) |
-| 7 | Hotspot, firewall and start scripts | Done; start/stop/status verified. **Admin setup and hotspot start not yet run.** | [network-setup.md](network-setup.md) |
-| 8 | Exhibition-day checklist and full test | Done for the software (device simulated over MQTT); hardware rehearsal pending | [exhibition-checklist.md](exhibition-checklist.md) |
+| 7 | Hotspot, firewall and start scripts | Done, verified (admin setup, hotspot, start/stop/status) | [network-setup.md](network-setup.md) |
+| 8 | Exhibition-day checklist and full test | Hardware test done 2026-12-02; doctor care-plan edit and no-internet run still to test | [exhibition-checklist.md](exhibition-checklist.md), [test-findings-2026-12-02.md](test-findings-2026-12-02.md) |
 
-Verification details and the remaining hands-on steps: [exhibition-checklist.md](exhibition-checklist.md#verified-so-far).
+Known issues and workarounds (for example **reset the outer unit before each glucometer demo**): [test-findings-2026-12-02.md](test-findings-2026-12-02.md).
 Demo logins: see [database.md](database.md) (password `DiaSmart@2026`).

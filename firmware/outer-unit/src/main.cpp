@@ -3,7 +3,11 @@
 #include <esp_now.h>
 #include <esp_wifi.h>
 #include <time.h>
+#include <sys/time.h>
 #include "config/app_config.h"
+#ifdef TIME_HTTP_FALLBACK_URL
+#include <HTTPClient.h>
+#endif
 #include "models/telemetry_event.h"
 #include "include/system_queues.h"
 #include "managers/wifi_manager.h"
@@ -85,6 +89,40 @@ static void initEspNow() {
     Serial.println("[ESP-NOW] Initialised, listening for InnerPackets");
 }
 
+// ---- HTTP time fallback (local build) ---------------------------------------- //
+#ifdef TIME_HTTP_FALLBACK_URL
+// Sets the clock from the HTTP "Date" header of the laptop's web server
+// (e.g. "Wed, 02 Dec 2026 10:13:17 GMT"). Used when NTP gets no answer, for
+// example when Windows Firewall blocks the laptop's NTP server. Accuracy ~1 s.
+static bool syncTimeFromHttpDate() {
+    HTTPClient http;
+    const char* headerKeys[] = {"Date"};
+    if (!http.begin(TIME_HTTP_FALLBACK_URL)) {
+        return false;
+    }
+    http.setTimeout(5000);
+    http.collectHeaders(headerKeys, 1);
+    int code = http.sendRequest("HEAD");
+    String date = http.header("Date");
+    http.end();
+    if (code <= 0 || date.length() == 0) {
+        Serial.printf("[TIME] HTTP fallback failed (code=%d)\n", code);
+        return false;
+    }
+
+    struct tm tm = {};
+    if (strptime(date.c_str(), "%a, %d %b %Y %H:%M:%S", &tm) == nullptr) {
+        Serial.printf("[TIME] Could not parse Date header: %s\n", date.c_str());
+        return false;
+    }
+    // configTime(0, 0, ...) set TZ to UTC, so mktime() treats tm as UTC.
+    struct timeval tv = { mktime(&tm), 0 };
+    settimeofday(&tv, nullptr);
+    Serial.printf("[TIME] Clock set from %s (Date: %s)\n", TIME_HTTP_FALLBACK_URL, date.c_str());
+    return true;
+}
+#endif
+
 // ---- NTP sync ------------------------------------------------------------- //
 static void syncNtp() {
     // SNTP keeps retrying in the background if this first wait times out.
@@ -103,6 +141,13 @@ static void syncNtp() {
         Serial.printf("\n[NTP] Time: %s\n", buf);
     } else {
         Serial.println("\n[NTP] Sync failed — timestamps will be epoch-based");
+#ifdef TIME_HTTP_FALLBACK_URL
+        if (syncTimeFromHttpDate() && getLocalTime(&ti, 100)) {
+            char buf[32];
+            strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", &ti);
+            Serial.printf("[TIME] Time: %s\n", buf);
+        }
+#endif
     }
 }
 
